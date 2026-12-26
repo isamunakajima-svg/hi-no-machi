@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>灯の街</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="灯の街">
+<meta name="theme-color" content="#2a1826">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff6e6;--soft:#d9c3c6;--deep:#2a1826;--plum:#432a3f;--line:#75546b;--cream:#fbe9c8;--red:#ef5a3c;--leaf:#8ecb6b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--deep);color:var(--ink);font:500 16px/1.5 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+h1,h2{font:400 32px/1.15 "RocknRoll One","Zen Maru Gothic",sans-serif;margin:0}
+p{margin:0}
+button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:14px;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+#view{touch-action:none;position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.foe{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:center}.foe canvas{width:84px;height:84px;border-radius:12px;background:#2c3a4e}.foe small{display:block;color:#d9c3c6}.foe p{margin:4px 0 0}
+#sheet textarea{width:100%;font:14px/1.4 monospace;padding:10px;border-radius:12px;border:2px solid #ffffff44;background:#0000003a;color:inherit;margin:6px 0}
+.usg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.usg span{background:#0000001f;border-radius:10px;padding:8px 4px;text-align:center;font-size:12px;line-height:1.3}.usg b{display:block;font-size:16px;white-space:nowrap}.usg .ng b,.ng{color:#ffab8f}.usc small{display:block}</style>
+</head>
+<body>
+<canvas id="view" aria-label="ダンジョンの画面"></canvas>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{position:absolute;left:12px;top:10px;width:min(300px,calc(100% - 150px));display:grid;gap:5px}
+#top .r{display:flex;gap:12px;align-items:baseline;white-space:nowrap}
+#where{font:400 20px/1.2 "RocknRoll One",sans-serif}
+.bar{height:22px;border-radius:11px;background:#1b0f19cc;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:3px auto 3px 3px;border-radius:9px;transition:width .2s}
+.bar b{position:relative;display:block;padding:0 10px;font-size:13px;line-height:22px;text-shadow:0 1px 2px #1b0f19}
+#hp i{background:var(--red)}#food i{background:#c98a35}
+#state{font-size:14px;font-weight:700;color:var(--cream);text-shadow:0 1px 3px #1b0f19}
+#map{position:absolute;right:12px;top:10px;width:119px;height:91px;border-radius:12px;background:#1b0f19b3}
+#tools{position:absolute;right:12px;top:108px;display:grid;width:119px;grid-template-columns:1fr 1fr;gap:6px;pointer-events:auto}
+#tools button{background:#1b0f19b3;padding:0 4px;font-size:13px}
+#log{position:absolute;left:12px;right:12px;top:126px;width:min(420px,calc(100% - 150px));font-weight:700;font-size:15px;line-height:1.45;text-shadow:0 1px 2px #1b0f19,0 0 6px #1b0f19}
+#log{display:grid;justify-items:start;gap:3px}#log p,#state:not(:empty),#keys{background:#1b0f19a6;border-radius:9px;padding:1px 9px;justify-self:start}#log .good{color:#ffe08a}#log .bad{color:#ffab98}#log .old{opacity:.5}
+#pad{position:absolute;left:12px;bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,56px);gap:5px;pointer-events:auto;touch-action:none}
+#pad button{height:56px;background:color-mix(in srgb,var(--plum) 88%,transparent);border-radius:16px;display:grid;place-items:center;touch-action:none}
+#pad button:active,#pad button.on{background:var(--red)}
+#pad svg{width:24px;height:24px;fill:var(--cream)}
+#pad .c{font-size:13px;background:#1b0f19cc}
+#acts{position:absolute;right:12px;bottom:max(14px,env(safe-area-inset-bottom));display:grid;gap:8px;width:128px;pointer-events:auto}
+#acts button{min-height:54px;background:var(--cream);color:#432a3f;padding:4px 8px}
+#acts #go{background:var(--red);color:#fff;min-height:60px}
+#keys{position:absolute;left:14px;bottom:12px;font-size:14px;color:var(--soft);text-shadow:0 1px 3px #1b0f19;display:none}
+#aim{position:absolute;left:50%;bottom:220px;transform:translateX(-50%);background:var(--cream);color:#432a3f;border-radius:16px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;font-weight:700;pointer-events:auto;white-space:nowrap}
+#aim button{background:#432a3f;color:var(--ink);padding:0 14px}
+#hud::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,transparent 48%,#05081a 135%);opacity:var(--vig,.4)}
+#pops{position:absolute;inset:0;overflow:hidden}
+#pops b{position:absolute;font:400 24px/1 "RocknRoll One",sans-serif;text-shadow:0 2px 0 #1b0f19,0 0 5px #1b0f19;animation:pop .8s ease-out forwards;white-space:nowrap}
+@keyframes pop{0%{transform:translate(-50%,0) scale(.6)}20%{transform:translate(-50%,-14px) scale(1.15)}100%{transform:translate(-50%,-44px);opacity:0}}
+#flash{position:absolute;inset:0;background:#ef5a3c;opacity:0}
+@media (hover:hover) and (pointer:fine){#pad{display:none}#keys{display:block}#aim{bottom:70px}}
+</style>
+<div id="hud" hidden>
+  <div id="flash"></div><div id="pops"></div>
+  <div id="top">
+    <div class="r"><span id="where"></span><span id="lv"></span></div>
+    <div class="bar" id="hp"><i></i><b></b></div>
+    <div class="bar" id="food"><i></i><b></b></div>
+    <div id="state"></div>
+    <button id="step" hidden></button>
+  </div>
+  <canvas id="map" width="238" height="182" aria-label="地図"></canvas>
+  <div id="tools"><button id="chara">着替え</button><button id="book">灯の本</button><button id="cam">視点</button><button id="snd">音 入</button><button id="guide">遊び方</button></div>
+  <div id="log" aria-live="polite"></div>
+  <div id="pad"></div>
+  <div id="stick" aria-hidden="true"><div><i></i></div></div>
+  <div id="acts"><button id="go" hidden></button><button id="rest">休む</button><button id="people" hidden>スタンプ</button><button id="bag">持ち物</button></div>
+  <p id="keys" data-c="">矢印キーで移動・攻撃（2つ同時で斜め）　Space 1回待つ　R 休む　I 持ち物　Enter 階段</p>
+  <div id="aim" hidden><span id="aimt"></span><button id="aimx">やめる</button></div>
+</div>
+
+<style>
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#a9d8dc;color:#26302c;font-weight:700}
+#sheet{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;background:#1b0f1999}
+#sheet>div{width:min(560px,100%);max-height:86%;overflow-y:auto;touch-action:pan-y;background:var(--plum);border-radius:26px 26px 0 0;padding:20px 18px max(20px,env(safe-area-inset-bottom));display:grid;gap:14px}
+#sheet h2{font-size:24px}
+#sheet .h{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.x{background:var(--deep);padding:0 16px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.it{display:flex;gap:10px;align-items:center;text-align:left;background:var(--deep);padding:8px 12px;min-height:54px;line-height:1.3}
+.it svg{width:32px;height:32px;flex:none}.it small{display:block;font-size:13px;font-weight:500;color:var(--soft)}
+.it.on{background:var(--cream);color:#432a3f}.it.on small{color:#7a5545}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row button{flex:1 1 90px;background:var(--cream);color:#432a3f;padding:0 14px}
+.row button.p,.big{background:var(--red)!important;color:#fff!important}
+.big{min-height:58px!important;font-size:19px;padding:0 20px;width:100%}
+#dive{position:sticky;bottom:0;box-shadow:0 0 0 8px var(--plum),0 14px 0 8px var(--plum);z-index:1;margin-bottom:16px}
+.how{display:grid;gap:6px;font-size:15px;color:var(--soft)}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-size:13px;color:var(--soft)}
+.facts b{display:block;font:400 24px/1.2 "RocknRoll One",sans-serif;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{display:inline-flex;align-items:center;gap:5px;background:#1b0f19a6;border-radius:12px;padding:3px 10px 3px 6px;font-weight:700;font-size:15px}.chips svg{width:22px;height:22px}
+.card{background:var(--deep);border-radius:16px;padding:12px 14px;display:grid;gap:8px}.card b{font-size:17px}.card p{font-size:15px;color:var(--soft)}
+.card button{background:var(--red);color:#fff;padding:0 18px;justify-self:start}.card button:disabled{background:#ffffff1f;color:var(--soft);cursor:default}
+.need{display:flex;flex-wrap:wrap;gap:6px;font-size:14px;align-items:center}.need span{display:inline-flex;align-items:center;gap:4px;padding:2px 9px 2px 5px;border-radius:10px;background:#ffffff1a}.need .ok{background:#5f9e4a}.need svg{width:20px;height:20px}
+.done{opacity:.6}#dive{position:sticky;bottom:0;box-shadow:0 0 0 8px var(--plum),0 14px 0 8px var(--plum)}
+.intown #hp,.intown #food,.intown #map,.intown #rest,.intown #lv{display:none}.intown #state{background:none!important;padding:0!important}.intown #tools{top:10px}#chara,#book{display:none}.intown #chara,.intown #book{display:block}.one{grid-template-columns:1fr}body:not(.intown) #people{display:none}#sheet h3{margin:6px 0 0;font-size:17px}#sheet .it:disabled{opacity:.5;cursor:default}.prog{display:grid;grid-template-columns:118px 1fr auto;gap:10px;align-items:center;font-size:14px;font-weight:700}.prog span{display:flex;align-items:center;gap:5px;white-space:nowrap}.prog svg{width:22px;height:22px}.prog i{height:12px;border-radius:6px;background:#ffffff1f;overflow:hidden}.prog i b{display:block;height:100%;background:#ffcf5c;border-radius:6px}.card .prog button{background:#fbe9c8;color:#3f4a42;padding:0 12px}.card .prog button:disabled{background:#ffffff1f;color:var(--soft)}#toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#141a33ee;border-radius:22px;padding:8px 22px 8px 10px;font:400 19px/1.3 "RocknRoll One",sans-serif;pointer-events:none;z-index:5;max-width:92vw}#toast svg{width:60px;height:60px;flex:none}#toast small{display:block;font:700 13px/1.3 "Zen Maru Gothic",sans-serif;color:#ffd98a}
+.mixtop{position:sticky;top:-20px;z-index:2;display:grid;gap:8px;background:var(--plum);padding:6px 0 8px}.mix{display:grid;grid-template-columns:1fr 84px 1fr;align-items:center;gap:8px;background:#141a33;border-radius:20px;padding:14px 10px}.slot{background:none;display:grid;justify-items:center;gap:4px;font-size:14px}.slot svg,.slot i{width:92px;height:92px}.slot i{border:3px dashed #ffffff40;border-radius:50%}.seed{display:grid;justify-items:center;font-size:13px;text-align:center}.seed svg{width:58px;height:58px}
+.go .slot svg{animation:join 1s ease-in forwards}.go .slot:last-child svg{--d:-1}.go .seed svg{animation:grow 1s ease-in forwards}@keyframes join{to{transform:translateX(calc(var(--d,1)*110px)) scale(.4);opacity:0}}@keyframes grow{70%{transform:scale(1.4)}to{transform:scale(3.4);opacity:0}}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.fgrid button{position:relative;background:#141a33;padding:8px 5px 9px;display:grid;justify-items:center;align-content:start;gap:3px;font-size:13px;line-height:1.3;border:3px solid transparent}.fgrid svg{width:62px;height:62px}.fgrid .on{border-color:#ffcf5c}.fgrid i,.tales i{width:62px;height:62px;display:grid;place-items:center;font:400 24px "RocknRoll One",sans-serif;color:#ffffff40}.fgrid small{font-weight:500;color:#b9bfd8;font-size:13px}.fgrid .no,.fgrid :disabled{cursor:default;color:#c9cde0}.fgrid em{position:absolute;right:5px;top:5px;font:700 13px/1.5 inherit;font-style:normal;background:#5f9e4a;border-radius:7px;padding:0 6px}
+.reveal{display:grid;justify-items:center;text-align:center;gap:6px;background:#141a33;border-radius:20px;padding:14px 18px 18px}.reveal>svg{width:168px;height:168px}.reveal small{color:#ffd98a;font-weight:700;font-size:14px}#sheet .reveal h2{font-size:27px}
+.tally{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tally div{background:#141a33;border-radius:16px;padding:8px 12px}.tally b{font:400 28px/1.2 "RocknRoll One",sans-serif;color:#ffd98a}.tally small{display:block;font-size:13px}.btabs{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;padding-bottom:4px}.btabs button{flex:none;background:#141a33;padding:0 14px;font-size:14px}.btabs .on{background:#fbe9c8;color:#3f4a42}
+.tales{display:grid;gap:6px}.tales button{display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:center;text-align:left;background:#141a33;padding:6px 14px 6px 8px;line-height:1.4}.tales svg{width:62px;height:62px}.tales small{display:block;font-weight:500;color:#c3c8de;font-size:13px}.big:disabled{background:#ffffff1f!important;color:var(--soft)!important}
+#stick{display:none;position:absolute;left:0;bottom:0;width:min(230px,55vw);height:230px;pointer-events:auto;touch-action:none}.intown #pad{display:none}.intown #stick{display:block}
+#stick div{position:absolute;left:13px;bottom:13px;width:124px;height:124px;border-radius:50%;background:#26302c80;border:3px solid #fff6e666;display:grid;place-items:center;margin:0 0 max(0px,env(safe-area-inset-bottom))}#stick i{width:58px;height:58px;border-radius:50%;background:#fbe9c8;box-shadow:0 4px 10px #0006}#stick.on div{background:#26302cb3;border-color:#fff6e6}#stick.run div{border-color:#ffb23c;box-shadow:0 0 0 5px #ffb23c55}#stick.run i{background:#ffd98a}
+@media (hover:hover) and (pointer:fine){.intown #stick{display:none}}
+.stamps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stamps button{background:#fff6e6;color:#3a2430;min-height:52px}.intown #log{top:104px}.intown #top{width:calc(100% - 150px)}
+@media (min-width:860px){#sheet{align-items:center}#sheet>div{border-radius:26px}}
+</style>
+<p id="load">読み込んでいます…</p>
+<style>
+#maker{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
+#maker h2{padding:16px 18px 0;font-size:clamp(22px,6vw,32px);color:#26302c}
+#maker section{pointer-events:auto;height:58%;background:#3f4a42;border-radius:24px 24px 0 0;padding:14px 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#mkname{flex:1;font:700 16px/1 inherit;font-family:inherit;min-height:44px;border:0;border-radius:14px;padding:0 14px;background:#fff6e6;color:#26302c;user-select:text;-webkit-user-select:text;touch-action:auto}
+#maker .r{display:flex;gap:8px;align-items:center}#maker label{font-weight:700}
+#mktabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#mktabs button{background:#26302c}#mktabs .on{background:#fbe9c8;color:#3f4a42}
+#mkopts{flex:1;overflow-y:auto;touch-action:pan-y;padding:0 2px}#mkopts h3{font-size:15px;margin:8px 0 6px;color:#e6dcc6}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}.pics button{padding:4px 4px 6px;background:#26302c;font-size:13px;line-height:1.25;border:3px solid transparent;display:grid;align-content:start}.pics canvas{width:100%;display:block;border-radius:9px;margin-bottom:4px;background:#3d5a55}.pics .on{border-color:#ffcf5c}
+.sws{display:flex;flex-wrap:wrap;gap:8px}.sws button{width:44px;background:var(--c);border-radius:50%;border:3px solid #26302c}.sws .on{border-color:#fff6e6;box-shadow:0 0 0 3px #e2603a}
+#mkrand,#mkcancel{background:#26302c;padding:0 16px}#mkok{flex:1;background:#e2603a;color:#fff;min-height:54px;font-size:18px}
+@media (min-width:760px){#maker section{position:absolute;right:20px;top:20px;bottom:20px;width:410px;height:auto;border-radius:24px}#maker h2{padding:28px 32px}}
+</style>
+<div id="maker" hidden><h2 id="mkh"></h2><section>
+<div class="r"><label for="mkname">名前</label><input id="mkname" maxlength="8" placeholder="8文字まで" autocomplete="off"><button id="mkrand">おまかせ</button></div>
+<div id="mktabs"></div><div id="mkopts"></div>
+<div class="r"><button id="mkcancel">やめる</button><button id="mkok"></button></div></section></div>
+<style>
+.els{display:flex;gap:3px;justify-content:center}#sheet .fgrid button{align-content:start}#sheet .els i,.els i,.wheel i{width:auto;height:auto;margin:0;font-style:normal;font-weight:700;color:#fff;font-size:13px;line-height:20px;min-width:22px;border-radius:7px;display:inline-block;text-align:center}.wheel{display:grid;gap:7px}.wheel p{color:var(--ink)!important}details summary{font-weight:700;min-height:32px;cursor:pointer}
+.hand{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.hand>*{background:#141a33;color:var(--ink);border-radius:14px;padding:5px 2px 8px;display:grid;justify-items:center;align-content:start;gap:3px;min-height:86px}.hand svg{width:100%;max-width:62px}.hand em{font-style:normal;font-size:13px;align-self:center;opacity:.7}.ctab.five{grid-template-columns:repeat(5,1fr)}#sheet button[data-du]:not(.it):not(.p):not(.big){background:var(--cream);color:#432a3f;padding:0 14px}
+#duel{position:fixed;inset:0;z-index:6;background:linear-gradient(#0c1130f2,#1d1838f2 55%,#10142cf7);color:#fff6e6;display:grid;grid-template-rows:auto auto auto 1fr auto auto auto;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(12px,calc(50vw - 280px)) max(12px,env(safe-area-inset-bottom));text-align:center}#duel[hidden],#ask[hidden],#trun[hidden]{display:none}
+#dtop{display:flex;justify-content:space-between;align-items:center;min-height:44px}#dtop button{padding:0 16px;background:#ffffff1c}#dclk{color:#ffd98a;font-weight:700}#dvs{display:grid;grid-template-columns:1fr 1fr;gap:10px}#dvs div{display:flex;align-items:center;gap:8px;min-width:0}#dvs div:last-child{flex-direction:row-reverse}#dvs canvas{width:50px;height:50px;border-radius:50%;flex:none}#dvs b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dsc{display:flex;justify-content:space-between;align-items:center;font-size:19px;letter-spacing:3px;color:#ffcf5c}#dsc b{font-size:15px;letter-spacing:0;color:#fff6e6}#dopp,#dmy{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#dopp>div,#dmy button{position:relative;background:#ffffff12;color:inherit;border-radius:14px;padding:4px 2px 7px;display:grid;justify-items:center;gap:3px;border:3px solid transparent;min-height:0}#dopp svg{width:48px;height:48px}#dmy svg{width:58px;height:58px}#dopp .off,#dmy button:disabled{opacity:.28}#dmy .on{border-color:#ffcf5c;background:#ffcf5c24}#dopp em{font-style:normal;font-size:13px;font-weight:700;border-radius:7px;padding:0 5px;background:#ffffff22}#dopp .win{background:#2f7d3a}#dopp .lose{background:#a3341f}
+#dmid{display:grid;align-content:center;min-height:0;overflow:hidden}.dbig{font:400 24px/1.3 "RocknRoll One",sans-serif;margin:0}.dcl{display:grid;grid-template-columns:1fr 1fr;align-items:end}.dcl svg{width:min(130px,17vh);height:min(130px,17vh);transition:transform .45s,opacity .45s}.dcl span{display:block;font-weight:700;font-size:15px}.dcl.in>div:first-child{animation:dl .55s cubic-bezier(.2,1.4,.4,1)}.dcl.in>div:last-child{animation:dr .55s cubic-bezier(.2,1.4,.4,1)}@keyframes dl{from{transform:translateX(-120%)}}@keyframes dr{from{transform:translateX(120%)}}.dcl.go .hi svg{transform:scale(1.22)}.dcl.go .lo svg{transform:scale(.5);opacity:.35}.dres{min-height:52px;margin:6px 0 0}.dres b{display:block;font:400 22px/1.3 "RocknRoll One",sans-serif;color:#ffd98a}
+#dname{min-height:26px;font-weight:700}#dgo{background:var(--red);color:#fff;min-height:54px;font-size:18px}#dgo:disabled{opacity:.35}
+#ask{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:7;width:min(430px,calc(100% - 20px));background:#141a33;color:#fff6e6;border-radius:18px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-weight:700;box-shadow:0 0 0 3px #ffcf5c}#ask span{grid-column:1/-1}#ask button{background:#fbe9c8;color:#432a3f}#ask [data-y="1"]{background:var(--red);color:#fff}
+#trun{position:fixed;left:50%;top:150px;transform:translateX(-50%);z-index:4;background:#141a33e6;color:#fff6e6;border-radius:999px;padding:6px 20px;display:flex;align-items:center;gap:14px;font-weight:700;pointer-events:none}#trun b{font:400 26px/1.2 "RocknRoll One",sans-serif;min-width:62px;text-align:center;color:#9fe8d0}#trun svg{width:32px;height:32px;fill:#9fe8d0}
+.trs{display:grid;gap:8px}.trh{display:flex;gap:12px;align-items:center}.trh svg{width:54px;height:54px;flex:none}.trh i{font:400 20px/46px "RocknRoll One",sans-serif;width:46px;height:46px;border-radius:50%;background:#ffffff14;text-align:center;flex:none;margin:4px}.trh small{display:block;color:#ffcf5c;font-size:14px}.card.ok{box-shadow:inset 0 0 0 2px #ffcf5c80}
+.mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.mem button{background:#141a33;min-height:112px;display:grid;place-items:center;touch-action:none}.mem svg{width:80px;height:80px;opacity:.38;transition:opacity .08s,transform .08s}.mem .lit{background:#ffffff2e}.mem .lit svg{opacity:1;transform:scale(1.25)}.memm{font-weight:700;text-align:center;font-size:18px;min-height:28px}
+</style>
+<div id="duel" hidden role="dialog" aria-label="灯くらべ"><div id="dtop"><button id="dquit">やめる</button><span id="dclk"></span></div><div id="dvs"></div><div id="dopp"></div><div id="dmid" role="status"></div><div><div id="dsc"></div><p id="dname" style="margin:4px 0 0"></p></div><div id="dmy"></div><button id="dgo">この灯を見せる</button></div>
+<div id="ask" hidden role="alertdialog"><span></span><button data-y="1">受ける</button><button data-y="0">また今度</button></div><div id="trun" hidden></div>
+<div id="dread"></div><div id="ngt" hidden></div><div id="nask" hidden role="alertdialog"><span></span><button data-y="1">守りに行く</button><button data-y="0">まかせる</button></div>
+<div id="toast" hidden role="status"></div>
+<style>
+#build{position:fixed;inset:0;pointer-events:none;color:#fff6e6}#build>*{pointer-events:auto}#btop{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:7px}#build button{background:#26302ce6;padding:0 13px;font-size:14px}#build button:disabled{opacity:.4}
+#bname{flex:1;font:700 16px/1 "Zen Maru Gothic",sans-serif;min-height:44px;border:0;border-radius:14px;padding:0 12px;background:#fff6e6;color:#26302c;user-select:text;-webkit-user-select:text;touch-action:auto}#build #bdone{background:#e2603a}
+#bside{position:absolute;right:10px;top:64px;display:grid;gap:6px;width:92px;text-align:center}#bside span{background:#26302ce6;border-radius:12px;font-size:13px;font-weight:700;padding:3px}
+#bhint{position:absolute;left:10px;top:64px;max-width:calc(100% - 124px);background:#141a33e6;border-radius:14px;padding:8px 14px;font-weight:700;font-size:14px;pointer-events:none!important}#bhint.bad{background:#b3311ff0}
+#bbot{position:absolute;left:0;right:0;bottom:0;background:#3f4a42;border-radius:22px 22px 0 0;padding:10px 10px max(10px,env(safe-area-inset-bottom));display:grid;gap:8px}#bmode,#btabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}#bbot .on{background:#fbe9c8;color:#3f4a42}#btabs button{min-height:40px}
+#bpal{display:flex;gap:7px;overflow-x:auto;touch-action:pan-x;min-height:112px;align-items:start}#bpal button{flex:none;width:78px;padding:4px 4px 5px;display:grid;font-size:13px;line-height:1.2;position:relative;border:3px solid transparent}#bpal button.on{border-color:#ffcf5c}#bpal canvas{width:64px;height:64px;border-radius:9px;background:#2c3a4e}#bpal span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#bpal small{position:absolute;right:6px;top:6px;background:#141a33d9;border-radius:7px;padding:0 5px;font-size:13px}#bpal .on small{color:#fff6e6}.orn canvas{width:56px;height:56px;border-radius:10px;background:#2c3a4e}#build.walk #stick div{width:112px;height:112px}.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cgrid button,.cgrid div{min-height:104px;background:#141a33;color:#fff6e6;border-radius:14px;padding:6px 4px;display:grid;justify-items:center;align-content:center;font-size:13px;line-height:1.3;text-align:center;position:relative}.cgrid canvas,.cgrid svg{width:62px;height:62px;border-radius:10px}.cgrid small{position:absolute;right:7px;top:6px;font-size:13px}.cgrid .slot{border:2px dashed #fff6e655;background:none;color:#fff6e6b0}.ctab{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.ctab .on{background:#fbe9c8;color:#3f4a42}
+#bpal .none canvas{opacity:.35}
+#build #stick{width:160px;height:160px;bottom:calc(238px + env(safe-area-inset-bottom));display:none}#build.walk #stick{display:block}#build #bjump{position:absolute;right:12px;bottom:calc(252px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;display:none;touch-action:none;background:#26302cb8;border:3px solid #fff6e666}#build.walk #bjump{display:block}#build.walk [data-cut],#build.walk #bcut{display:none}#build #bside #bview{background:#e2603a;font-size:13px;padding:0 4px}@media (hover:hover) and (pointer:fine){#build.walk #stick{display:none}#build #bjump{bottom:190px}}
+.wishes{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}#sheet .wishes button{background:#26302c;color:var(--ink);border:3px solid transparent;border-radius:14px;padding:4px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px;min-height:50px}#sheet .wishes .on{border-color:#ffcf5c}.wishes svg{width:26px;height:26px}.it .wish{color:#ffcf5c;font-weight:700}.slog{display:grid;gap:7px}.slog p{margin:0;background:#26302c;border-radius:14px;padding:9px 13px;font-size:15px;line-height:1.5}.slog small{display:block;opacity:.7;font-size:13px}
+.amb{display:inline-flex;align-items:center;gap:3px;font-weight:700;color:#ffd27a;white-space:nowrap}.amb svg,.homec .amb svg{width:20px;height:20px}.ambc{background:#5a3512e0!important;color:#ffe2a4}.purse{display:flex;justify-content:flex-end;font-size:20px}.purse svg{width:26px;height:26px}.ctab.two{grid-template-columns:1fr 1fr}.it>canvas{width:52px;height:52px;border-radius:10px;flex:none}.it.sell{border-radius:16px;display:flex;align-items:center;gap:8px}.it.sell>span{flex:1}.it>.amb{margin-left:auto}#sheet .ofoot .old{background:#26302c!important}.it.sell button{background:var(--cream);color:#432a3f;min-width:54px;min-height:44px;padding:3px 9px;font-size:14px;line-height:1.25}.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0}.steps i{height:7px;border-radius:9px;background:#ffffff22}.steps .on{background:#ffcf5c}#sheet .bar{height:14px;border-radius:9px;background:#ffffff1c;overflow:hidden;margin:4px 0 10px}#sheet .bar b{display:block;height:100%;background:#e8962e}.pays{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:7px}#sheet .homec .old{background:#ffffff1a;color:var(--ink);margin-top:8px}
+.ctab.three{grid-template-columns:repeat(3,1fr)}.ctab.three button{padding:0 2px;font-size:15px}.it>.amb{flex:none}.it>span:not(.amb){min-width:0}.wishes.three{grid-template-columns:repeat(3,1fr)}.big.till{display:flex;justify-content:center;align-items:center;gap:6px;width:100%}.big.till .amb{color:inherit}.ctab.four{grid-template-columns:repeat(4,1fr)}.ctab.four button{padding:0 2px;font-size:14px}#nask{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:7;width:min(430px,calc(100% - 20px));background:#1a1033;color:#fff6e6;border-radius:18px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-weight:700;box-shadow:0 0 0 3px #a78bff}#nask[hidden],#ngt[hidden]{display:none}#nask span{grid-column:1/-1}#nask button{background:#fbe9c8;color:#432a3f}#nask [data-y="1"]{background:var(--red);color:#fff}
+#ngt{position:fixed;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));z-index:4;max-width:460px;margin:auto;background:#130b26e8;color:#fff6e6;border-radius:18px;padding:9px 14px;display:grid;gap:7px;font-weight:700}#ngt .nt{display:flex;justify-content:space-between;align-items:baseline}#ngt .nt b{font:400 20px/1.2 "RocknRoll One",sans-serif}#ngt .nt span{font-size:14px;color:#cbbcff}#ngt .nl{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}#ngt .nl i{height:26px;border-radius:7px;background:#ffffff1a;display:flex;align-items:flex-end;overflow:hidden}#ngt .nl b{display:block;width:100%;background:linear-gradient(#ffe28a,#ff8a3a)}#ngt .nl .low{box-shadow:0 0 0 2px #ff6a5a}#ngt .nl .out{background:#ff4a3a66;box-shadow:0 0 0 2px #ff4a3a;animation:outp .5s infinite alternate}@keyframes outp{to{background:#ff4a3a00}}#dread{position:fixed;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 70px 6px #ff3a24;opacity:0}@media (prefers-reduced-motion:reduce){#ngt .nl .out{animation:none}}.brk{background:#4a1f24!important}#ngt .nc{display:flex;align-items:center;gap:12px;font-size:15px}#ngt .nc svg{width:34px;height:34px;fill:#ffb050}#ngt .nc svg.sh{fill:#9ff0ff}#ngt .nc button{margin-left:auto;background:#ffffff1c;min-height:40px;padding:0 14px;font-size:14px}.nightly #keys,.nightly #top,.nightly #tools,.nightly #where,.nightly #state{display:none!important}.nightly #log{top:150px}.nels{display:grid;gap:7px}#sheet .nels button{background:#141a33;color:var(--ink);display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;text-align:left;border-radius:14px;padding:5px 12px 5px 6px;border:3px solid transparent;font-size:15px;font-weight:400;line-height:1.35}.nels svg{width:50px;height:50px}.nels b{display:block;font-size:16px}#sheet .nels .on{border-color:#ffcf5c}.nomen{background:#1a1033!important}.nstar{font-size:34px;color:#ffcf5c;letter-spacing:6px;margin:0;text-align:center}
+#build.film>*:not(#bhint){display:none!important}#ocv{width:100%;height:auto;aspect-ratio:480/330;border-radius:18px;display:block}.ohs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ohs button{background:#26302c;color:var(--ink);border-radius:16px;padding:6px 6px 9px;display:grid;gap:3px;text-align:left;border:3px solid transparent;align-content:start}.ohs canvas{width:100%;height:auto;border-radius:11px}.ohs small{font-size:13px;line-height:1.35;font-weight:400}.ohs .on,.osw .on{border-color:#ffcf5c}.osw{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.osw button{background:#26302c;color:var(--ink);display:grid;justify-items:center;gap:3px;padding:7px 2px;border-radius:13px;border:3px solid transparent;font-size:14px}.osw canvas{width:36px;height:36px;border-radius:8px;image-rendering:pixelated}.ofoot{position:sticky;bottom:-30px;background:#3f4a42;padding:10px 0 32px;margin-bottom:-22px;display:grid;gap:7px}.ofoot .ng{background:#a3341f}#sheet .ofoot .old{background:#26302c;color:var(--ink)}#sheet button[data-ot]{background:var(--cream);color:#432a3f}
+#build #bside #bcel,#build #bside #border{font-size:13px;padding:0 2px}#build #bstart{position:absolute;left:50%;top:190px;transform:translateX(-50%);background:#e2603a;min-height:52px;white-space:nowrap;font-size:16px;padding:0 22px}.orn{display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:center;background:#141a33;border-radius:14px;padding:6px 14px 6px 8px;font-size:15px;line-height:1.5}.orn svg{width:56px;height:56px}
+@media (min-width:760px){#bbot{left:50%;right:auto;width:740px;transform:translateX(-50%);grid-template-columns:1fr 1fr}#bpal{grid-column:1/-1}}
+#guide{display:none;grid-column:1/-1}.intown #guide{display:block}#step{display:none;justify-self:start;pointer-events:auto;min-height:36px;padding:4px 12px;font-size:14px;line-height:1.35;text-align:left;background:#ffd27a;color:#3a2430;border-radius:12px}.intown #step:not([hidden]){display:block}
+.intown.hasstep #log{top:154px}body.op #hud,body.op #maker{visibility:hidden}#op{position:fixed;inset:0;z-index:20;color:#fff6e6;touch-action:manipulation;user-select:none;-webkit-user-select:none}body.op #sheet{z-index:30}body.op #load{display:none}
+.opt{position:absolute;left:0;right:0;top:max(9vh,calc(env(safe-area-inset-top) + 28px));text-align:center;pointer-events:none}.opt h1{margin:0;font:400 clamp(62px,19vw,128px)/1.05 "RocknRoll One",sans-serif;color:#ffe3a6;text-shadow:0 0 26px #ff9a3ccc,0 0 70px #ff7a2a88,0 5px 0 #6b2f1f}.opt h1 span:nth-child(2){font-size:.58em;margin:0 .06em;color:#fff3d8}.opt p{margin:12px 0 0;font-weight:700;font-size:17px;text-shadow:0 1px 6px #0b0b26,0 0 14px #0b0b26}
+.opb{position:absolute;left:50%;bottom:max(7vh,calc(env(safe-area-inset-bottom) + 24px));transform:translateX(-50%);width:min(320px,calc(100% - 48px));display:grid;gap:10px;text-align:center}.opb .big{min-height:62px;font-size:21px;box-shadow:0 6px 24px #00000066}.opb div{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opb div button{background:#1b1838d9;color:#fff6e6;min-height:50px}.opb small{font-size:14px;color:#ffe3b8;text-shadow:0 1px 5px #0b0b26}
+.ops{position:absolute;left:0;right:0;bottom:0;padding:70px 22px max(74px,calc(env(safe-area-inset-bottom) + 62px));background:linear-gradient(#0a0a2200,#0a0a22e0 42%);text-align:center}.ops p{margin:0 auto;max-width:620px;font-weight:700;font-size:clamp(17px,4.6vw,23px);line-height:1.85;word-break:keep-all;overflow-wrap:anywhere}.ops i{display:flex;justify-content:center;gap:7px;margin-top:16px}.ops i b{width:22px;height:4px;border-radius:2px;background:#ffffff38}.ops i b.on{background:#ffc24a}.opx{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top));background:#1b1838b8;color:#fff6e6;min-height:44px;padding:6px 18px}.opn{position:absolute;left:0;right:0;bottom:max(20px,calc(env(safe-area-inset-bottom) + 12px));margin:0;text-align:center;font-size:14px;color:#d9d4f2;pointer-events:none}
+.gtab button{min-height:44px}.gd .lead{font-size:18px}.how3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.how3>div{background:#0000003a;border-radius:14px;padding:12px 6px;text-align:center;display:grid;justify-items:center;gap:3px}.how3 svg{width:34px;height:34px}.how3 small{font-size:13px;line-height:1.4;color:#e6d9d2}.fsteps p{display:grid;grid-template-columns:30px 1fr;gap:8px;margin:7px 0 0;align-items:start;color:#cfc4c4}.fsteps p i{font-style:normal;font-weight:700;font-size:13px;height:26px;border-radius:9px;display:grid;place-items:center;background:#ffffff22}.fsteps p.now{color:#fff6e6;font-weight:700}.fsteps p.now i{background:#ffc24a;color:#3a2430}.fsteps p.ok i{background:#7fbf6a;color:#16240f}.fsteps small{display:block;font-weight:500}
+@media (max-height:560px){.opt{top:4vh}.opt h1{font-size:54px}.opb{bottom:3vh}.opt p{margin-top:4px}}
+.lore{background:#0000003a;border-radius:16px;padding:14px 16px;margin:8px 0}.lore small{color:#ffd79a;font-weight:700}.lore b{display:block;font:400 19px/1.4 'RocknRoll One',sans-serif;margin:2px 0 6px}.lore p{margin:0;line-height:1.9}.lore.no{color:#bdb2b2}.slabt{background:#8f8672;color:#241c14;border-radius:14px;padding:22px 20px;box-shadow:inset 0 0 0 4px #6f6754,inset 0 0 40px #5a523f;font-weight:700;line-height:2}.slabt p{margin:0 0 8px}
+.cpg{margin:8px 0}.cpg>button:first-child{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px;background:#0000003a}.cpg .big{margin-top:6px}.cpg span{flex:1}.cpg b{display:block;font:400 18px/1.4 'RocknRoll One',sans-serif}.cpg small{font-weight:500;opacity:.85;font-size:14px}.cpg em{font-style:normal;font-weight:700;color:#ffd79a;white-space:nowrap}.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}.cgrid div{background:#0000003a;border-radius:12px;padding:10px 6px;display:grid;justify-items:center;gap:4px;font-size:14px;line-height:1.35;text-align:center;font-weight:700}.cgrid i{font-style:normal;height:34px;line-height:34px;color:#ffd79a}.cgrid .no{color:#bdb2b2}.cgrid .no i{color:#ffffff50}.big.sub{background:#fbe9c8;color:#3a2430}
+.ctab.two{grid-template-columns:1fr 1fr}.tst{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+</style>
+<div id="build" hidden><div id="btop"><button id="bdone">終わる</button><input id="bname" maxlength="10" aria-label="家の名前" autocomplete="off"><button id="bundo">もどす</button></div>
+<div id="bhint" role="status"></div><button id="bjump">とぶ</button><div id="bside"><button id="bview"></button><button data-cut="1">上の段へ</button><span id="bcut"></span><button data-cut="-1">下の段へ</button><button id="brot"></button><button id="bcel">地下室を掘る</button><button id="border">工務店</button></div><button id="bstart">工務店に家を頼む</button>
+<div id="bbot"><div id="bmode"><button data-bm="put">置く</button><button data-bm="del">こわす</button><button data-bm="box">まとめて</button></div><div id="btabs"></div><div id="bpal"></div></div></div>
+<div id="op" hidden></div>
+<div id="sheet" hidden><div></div></div>
+
+<script src="usage.js?v=16"></script>
+<script src="lib/three.min.js?v=16"></script>
+<script src="lib/firebase-app-compat.js?v=16"></script>
+<script src="lib/firebase-auth-compat.js?v=16"></script>
+<script src="lib/firebase-database-compat.js?v=16"></script>
+<script src="config.js?v=16"></script>
+<script src="fb.js?v=16"></script>
+<script>window.GAME_V = "16";window.GAME_FILES = ["core.js?v=16", "view.js?v=16", "chars.js?v=16", "maker.js?v=16", "shared.js?v=16", "lights.js?v=16", "home.js?v=16", "feel.js?v=16", "build.js?v=16", "order.js?v=16", "shop.js?v=16", "net.js?v=16", "duel.js?v=16", "trial.js?v=16", "eco.js?v=16", "night.js?v=16", "out.js?v=16", "hurt.js?v=16", "co.js?v=16", "move.js?v=16", "lore.js?v=16", "life.js?v=16", "foes.js?v=16", "neighbors.js?v=16", "opening.js?v=16", "town.js?v=16", "music.js?v=16"];</script>
+<script src="boot.js?v=16"></script>
+</body>
+</html>
